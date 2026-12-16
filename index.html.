@@ -1,0 +1,97 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TG Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f4f5f7;
+ color:#252b36;
+}
+header{
+ background:#fff;
+ padding:22px;
+ border-bottom:1px solid #ddd;
+}
+header h2{margin:0;color:#343a40}
+main{padding:22px;max-width:850px;margin:auto}
+.card{
+ background:white;
+ padding:22px;
+ border-radius:14px;
+ margin:15px 0;
+ border:1px solid #e5e7eb;
+}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.number{font-size:30px;font-weight:bold}
+button{
+ background:#343a40;
+ color:white;
+ border:0;
+ padding:13px 20px;
+ border-radius:9px;
+ cursor:pointer;
+}
+input{
+ width:100%;
+ padding:13px;
+ margin:12px 0;
+ border:1px solid #ddd;
+ border-radius:8px;
+}
+</style>
+</head>
+<body>
+<header>
+<h2>TG Tracker</h2>
+<p>منصة إدارة وتتبع الروابط</p>
+</header>
+<main>
+<div class="card">
+<h3>لوحة التحكم</h3>
+<p>مرحباً بك في TG Tracker</p>
+<div class="stats">
+<div>
+<div class="number">0</div>
+الزيارات
+</div>
+<div>
+<div class="number">0</div>
+الزوار الفريدون
+</div>
+</div>
+</div>
+<div class="card">
+<h3>إنشاء رابط جديد</h3>
+<input id="destination" type="url"
+placeholder="ضع الرابط الأصلي هنا">
+<button onclick="createLink()">إنشاء رابط</button>
+<p id="result"></p>
+</div>
+<div class="card">
+<h3>روابطي</h3>
+<p>لا توجد روابط حالياً.</p>
+</div>
+</main>
+<script>
+function createLink(){
+const url=document.getElementById('destination').value;
+if(!url.startsWith('https://')&&!url.startsWith('http://')){
+alert('أدخل رابطاً صحيحاً');
+return;
+}
+document.getElementById('result').textContent=
+'تم إدخال الرابط بنجاح، سيتم تفعيل نظام التتبع في المرحلة القادمة.';
+}
+</script>
+</body>
+</html>
