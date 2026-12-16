@@ -3,94 +3,182 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TG Tracker</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f4f5f7;
- color:#252b36;
-}
-header{
- background:#fff;
- padding:22px;
- border-bottom:1px solid #ddd;
-}
-header h2{margin:0;color:#343a40}
-main{padding:22px;max-width:850px;margin:auto}
-.card{
- background:white;
- padding:22px;
- border-radius:14px;
- margin:15px 0;
- border:1px solid #e5e7eb;
-}
-.stats{
- display:grid;
- grid-template-columns:repeat(2,1fr);
- gap:12px;
-}
-.number{font-size:30px;font-weight:bold}
-button{
- background:#343a40;
- color:white;
- border:0;
- padding:13px 20px;
- border-radius:9px;
- cursor:pointer;
-}
-input{
- width:100%;
- padding:13px;
- margin:12px 0;
- border:1px solid #ddd;
- border-radius:8px;
-}
+body{margin:0;background:#f4f5f7;color:#252a34;font-family:Arial,sans-serif}
+header{background:#fff;padding:22px;text-align:center;border-bottom:1px solid #e5e7eb}
+h1{margin:0;font-size:25px}
+main{max-width:650px;margin:30px auto;padding:16px}
+.card{background:white;padding:22px;border:1px solid #e5e7eb;border-radius:14px;margin-bottom:18px}
+label{display:block;margin:14px 0 8px;font-weight:bold}
+input{width:100%;padding:13px;border:1px solid #d1d5db;border-radius:8px;font-size:15px}
+button{width:100%;padding:13px;margin-top:15px;background:#303744;color:white;border:0;border-radius:8px;font-size:16px;cursor:pointer}
+button:disabled{opacity:.5}
+.result{margin-top:15px;overflow-wrap:anywhere}
+a{color:#1769aa}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:#f4f5f7;padding:15px;border-radius:10px;text-align:center}
+.stat strong{display:block;font-size:23px;margin-top:8px}
+.message{margin-top:12px;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:15px;font-size:13px}
+td,th{padding:10px;border-bottom:1px solid #eee;text-align:right;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <header>
-<h2>TG Tracker</h2>
-<p>منصة إدارة وتتبع الروابط</p>
+<h1>TG Tracker</h1>
+<p>إدارة الروابط وإحصائيات الزيارات</p>
 </header>
 <main>
-<div class="card">
-<h3>لوحة التحكم</h3>
-<p>مرحباً بك في TG Tracker</p>
+<section class="card">
+<h2>تسجيل الإدارة</h2>
+<label for="token">ADMIN_TOKEN</label>
+<input id="token" type="password" placeholder="أدخل سر الإدارة">
+<button onclick="connect()">اتصال</button>
+<div id="connection" class="message">غير متصل</div>
+</section>
+
+<section class="card">
+<h2>إنشاء رابط مختصر</h2>
+<label for="destination">الرابط الأصلي</label>
+<input id="destination" type="url" placeholder="https://example.com">
+<button id="createButton" onclick="createLink()">إنشاء الرابط</button>
+<div id="result" class="result"></div>
+</section>
+
+<section class="card">
+<h2>الإحصائيات</h2>
 <div class="stats">
-<div>
-<div class="number">0</div>
-الزيارات
+<div class="stat">إجمالي النقرات<strong id="clicks">0</strong></div>
+<div class="stat">الزوار التقريبيون<strong id="visitors">0</strong></div>
 </div>
-<div>
-<div class="number">0</div>
-الزوار الفريدون
-</div>
-</div>
-</div>
-<div class="card">
-<h3>إنشاء رابط جديد</h3>
-<input id="destination" type="url"
-placeholder="ضع الرابط الأصلي هنا">
-<button onclick="createLink()">إنشاء رابط</button>
-<p id="result"></p>
-</div>
-<div class="card">
-<h3>روابطي</h3>
-<p>لا توجد روابط حالياً.</p>
-</div>
+<button onclick="loadLinks()">تحديث الإحصائيات</button>
+<div id="links"></div>
+</section>
 </main>
+
 <script>
-function createLink(){
-const url=document.getElementById('destination').value;
-if(!url.startsWith('https://')&&!url.startsWith('http://')){
-alert('أدخل رابطاً صحيحاً');
-return;
+const API = "https://spring-snowflake-ce06tg-tracker.alloallo789789.workers.dev";
+
+function getToken(){
+  return document.getElementById("token").value.trim();
 }
-document.getElementById('result').textContent=
-'تم إدخال الرابط بنجاح، سيتم تفعيل نظام التتبع في المرحلة القادمة.';
+
+async function api(path, options = {}) {
+  const response = await fetch(API + path, {
+    ...options,
+    headers: {
+      "Authorization": "Bearer " + getToken(),
+      ...(options.headers || {})
+    }
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "حدث خطأ");
+  return data;
+}
+
+async function connect(){
+  const box = document.getElementById("connection");
+  if(!getToken()){
+    box.textContent = "أدخل سر الإدارة أولاً";
+    return;
+  }
+  box.textContent = "جاري الاتصال...";
+  try{
+    await api("/api/links");
+    box.textContent = "تم الاتصال بنجاح";
+    await loadLinks();
+  }catch(e){
+    box.textContent = "فشل الاتصال: " + e.message;
+  }
+}
+
+async function createLink(){
+  const button = document.getElementById("createButton");
+  const result = document.getElementById("result");
+  const url = document.getElementById("destination").value.trim();
+
+  if(!getToken()){
+    result.textContent = "أدخل سر الإدارة أولاً";
+    return;
+  }
+  if(!url){
+    result.textContent = "أدخل الرابط الأصلي";
+    return;
+  }
+
+  button.disabled = true;
+  result.textContent = "جاري إنشاء الرابط...";
+
+  try{
+    const data = await api("/api/links", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({url})
+    });
+
+    result.innerHTML = "";
+    const link = document.createElement("a");
+    link.href = data.shortUrl;
+    link.textContent = data.shortUrl;
+    link.target = "_blank";
+    link.rel = "noopener";
+    result.append("تم إنشاء الرابط: ", link);
+    await loadLinks();
+  }catch(e){
+    result.textContent = "خطأ: " + e.message;
+  }finally{
+    button.disabled = false;
+  }
+}
+
+async function loadLinks(){
+  try{
+    const rows = await api("/api/links");
+    let clicks = 0;
+    let visitors = 0;
+    const container = document.getElementById("links");
+    container.innerHTML = "";
+
+    const table = document.createElement("table");
+    const heading = document.createElement("tr");
+    ["الرابط المختصر","النقرات","الزوار التقريبيون"].forEach(t=>{
+      const th=document.createElement("th");
+      th.textContent=t;
+      heading.appendChild(th);
+    });
+    table.appendChild(heading);
+
+    for(const row of rows){
+      clicks += Number(row.total_clicks || 0);
+      visitors += Number(row.unique_visitors || 0);
+      const tr=document.createElement("tr");
+      const shortCell=document.createElement("td");
+      const a=document.createElement("a");
+      a.href=API+"/r/"+encodeURIComponent(row.code);
+      a.textContent="فتح الرابط";
+      a.target="_blank";
+      a.rel="noopener";
+      shortCell.appendChild(a);
+      tr.appendChild(shortCell);
+
+      [row.total_clicks,row.unique_visitors].forEach(value=>{
+        const td=document.createElement("td");
+        td.textContent=String(value || 0);
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    }
+
+    container.appendChild(table);
+    document.getElementById("clicks").textContent=clicks;
+    document.getElementById("visitors").textContent=visitors;
+  }catch(e){
+    document.getElementById("connection").textContent =
+      "تعذر تحديث البيانات: " + e.message;
+  }
 }
 </script>
 </body>
